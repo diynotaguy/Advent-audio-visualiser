@@ -1,31 +1,46 @@
 body {
     height: 100vh;
     width: 100vw;
-    background-color: blueviolet;
+    /* background-color: blueviolet; */
     overflow: hidden;
 }
 
-.audio_vis {
+.bottom_auv {
     position: absolute;
     height: 100%;
     width: 100%;
-    top: 0%;
-    left: 0%;
     background-color: blue;
 
-    clip-path: polygon(0% 0%, 100% 100%, 0% 100%);
+    clip-path: polygon(0% 0%, 0% 60%, 100% 60%, 100% 100%, 0% 100%);
+
+    transition: clip-path 0.05s;
 }
 
+.top_auv {
+    position: absolute;
+    height: 100%;
+    width: 100%;
+    background-color: blue;
+
+    clip-path: polygon(0% 0%, 100% 0%, 100% 40%, 0% 40%);
+
+    transition: clip-path 0.05s;
+}
+
+.controls {
+    z-index: 10;
+}
+/* 
 #canvas {
     height: 100vh;
     width: 100vw;
-}
+} */
 
-
+/* 
 .test{
     position: absolute;
     height: 100vh;
     width: 100vw;
     background-color: blueviolet;
     z-index: 10 ;
-}
+} */

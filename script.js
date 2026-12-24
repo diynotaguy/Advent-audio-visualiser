@@ -21,7 +21,7 @@ audio.onplay = () => { // upon playing the song
         source.connect(analyzer); // connect analyzer to the audio 
         analyzer.connect(audioCtx.destination); // send to your speakers
 
-        analyzer.fftSize = 128; // scary fast fourier transform, the math that lets this happen
+        analyzer.fftSize = 32; // scary fast fourier transform, the math that lets this happen
 
         data = new Uint8Array(analyzer.frequencyBinCount); // array of frequencies!
 
@@ -32,26 +32,83 @@ audio.onplay = () => { // upon playing the song
 
 /*----------------------------------------------------------------------------------
 
-                                GAME MECHANICS
+                                Objects
 
 ----------------------------------------------------------------------------------*/
-const audio_vis = document.querySelector(".audio_vis");
-/*----------------------------------------------------------------------------------
-                                    Objects
-----------------------------------------------------------------------------------*/
-/*
-const controller = {
-    "ArrowUP" : {pressed: false, func: increase_vol()},
-    "ArrowDown" : {pressed: false, func: lower_vol()},
-    "ArrowLeft" : {pressed: false, func: move_left()},
-    "ArrowRight" : {pressed: false, func: move_right()},
-    "Space" : {pressed: false, func: flap()},
-    "KeyF" : {pressed: false, func: switch_orientation()},
+const auvs = { //audio visualisers
+    "bottom" : {node: document.querySelector(".bottom_auv"), reversed: false, flipped: false},
+    "top" : {node: document.querySelector(".top_auv"), reversed: true, flipped: true}
+}
+    
+let player = {
+    pos: {x: 0, y: 0},
+    colliding: {}
 }
 
+// const controller = {
+//     "ArrowUP" : {pressed: false, func: increase_vol()},
+//     "ArrowDown" : {pressed: false, func: lower_vol()},
+//     "ArrowLeft" : {pressed: false, func: move_left()},
+//     "ArrowRight" : {pressed: false, func: move_right()},
+//     "Space" : {pressed: false, func: flap()},
+//     "KeyF" : {pressed: false, func: switch_orientation()},
+// }
+
+for (vis_key of Object.keys(auvs)) {
+    player.colliding[vis_key] = false
+}
+
+const max_audio_height = 0.8; // as a proportion of the screen
+
+console.log(auvs)
+auvs.bottom.node.style.clipPath = "polygon(0% " + (100 - max_audio_height * 100) + "%, 100% " + (100 - max_audio_height * 100) + "%, 100% 100%, 0% 100%)";
+auvs.top.node.style.clipPath = "polygon(0% " + (100 - max_audio_height * 100) + "%, 100% " + (100 - max_audio_height * 100) + "%, 100% 100%, 0% 100%)";
+
+/*----------------------------------------------------------------------------------
+                                    Functions
+----------------------------------------------------------------------------------*/
+function get_auv_coords(auv) {
+    const barWidth = auv.node.clientWidth / data.length;
+    let width = 0;
+    let height = 0;
+    let c = {
+        x : [],
+        y : []
+    }
+
+    for (let i = 0; i < data.length; i++) { // loop through all frequencies in our data
+        height = auv.node.clientHeight - (data[i]/255) * auv.node.clientHeight * max_audio_height;
+        width = i * barWidth;
+
+        if (auv.reversed) width = (data.length - i) * barWidth;
+        if (auv.flipped) height = auv.node.clientHeight - height;
+
+        c.x.push(width);
+        c.y.push(height);
+    }
+    return c;
+}
+
+function apply_auv_coords(auv, c) {
+    let clip_path = "polygon( round " + 10 + "px, ";
+
+    for (let i = 0; i < data.length; i++) {
+            clip_path += c.x[i] + "px " + c.y[i] + "px, "
+        }
+    
+    if (auv.reversed) {
+        clip_path += "0% " + c.y[-1] + "px, 0% 0%, 100% 0%, 100% " + c.y[0] + "px";
+    }
+    else {
+        clip_path += "100% " + c.y[-1] + "px, 100% 0%, 0% 0%, 0% " + c.y[0] + "px";
+    }
+
+    auv.node.style.clipPath = clip_path;
+}
+
+/*
 function increase_vol() {audioCtx.increase_vol(); console.log("up logged")}
 function lower_vol() {audioCtx.lower_vol(); console.log("down logged")}
-
 
 document.onkeyup = function (event) {
     controller[event.key].pressed = false
@@ -66,32 +123,18 @@ document.onkeydown = function (event) {
 }
 */
 
-function iterate() { // define a function called 'draw'
+function iterate() {
     analyzer.getByteFrequencyData(data);
 
-    // ctx.clearRect(0, 0, canvas.width, canvas.height); // clear any other rectangles
-
-    const barWidth = audio_vis.clientWidth / data.length; // define a bar width
-
-    let temp = "polygon( round 1px, "
-
-    for (let i = 0; i < data.length; i++) { // loop through all frequencies in our data
-        let height = (data[i]/255) * audio_vis.clientHeight * 0.1;
-        let perc_height = height/audio_vis.clientHeight;
-
-        temp += barWidth*i + "px " + height + "px, "
-        
-
-        // ctx.fillRect(
-        //     i * barWidth,
-        //     canvas.height - height,
-        //     barWidth -1,
-        //     height
-        
-        // ); // create one bar!
+    for (let auv of Object.values(auvs)) {
+        const coords = get_auv_coords(auv);
+        apply_auv_coords(auv, coords);
     }
-    temp += "100% 100%, 0% 100%, 0% 0%)"
-    console.log(temp)
-    audio_vis.style.clipPath = temp;
+    
+
+    // bottom_clip_path += "100% " + height + "px , 0% 100%, 0% " + initial_height + "px)";
+    // auvs.bottom.style.clipPath = bottom_clip_path;
+    // top_clip_path += "0% " + top_height + "px , 0% 0%, 100%% " + auvs.top.clientHeight * max_audio_height - initial_height + "px)";
+    // auvs.top.style.clipPath = top_clip_path;
     requestAnimationFrame(iterate);
 }
