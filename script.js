@@ -21,7 +21,7 @@ audio.onplay = () => { // upon playing the song
         source.connect(analyzer); // connect analyzer to the audio 
         analyzer.connect(audioCtx.destination); // send to your speakers
 
-        analyzer.fftSize = 32; // scary fast fourier transform, the math that lets this happen
+        analyzer.fftSize = 1024; // scary fast fourier transform, the math that lets this happen
 
         data = new Uint8Array(analyzer.frequencyBinCount); // array of frequencies!
 
@@ -32,17 +32,20 @@ audio.onplay = () => { // upon playing the song
 
 /*----------------------------------------------------------------------------------
 
-                                Objects
+                                    Objects
 
 ----------------------------------------------------------------------------------*/
 const auvs = { //audio visualisers
     "bottom" : {node: document.querySelector(".bottom_auv"), reversed: false, flipped: false},
-    "top" : {node: document.querySelector(".top_auv"), reversed: true, flipped: true}
+    "top" : {node: document.querySelector(".top_auv"), reversed: true, flipped: true},
 }
     
 let player = {
     pos: {x: 0, y: 0},
     colliding: {}
+}
+for (auv_key of Object.keys(auvs)) {
+    player.colliding[auv_key] = false
 }
 
 // const controller = {
@@ -54,15 +57,16 @@ let player = {
 //     "KeyF" : {pressed: false, func: switch_orientation()},
 // }
 
-for (vis_key of Object.keys(auvs)) {
-    player.colliding[vis_key] = false
-}
-
 const max_audio_height = 0.8; // as a proportion of the screen
 
+const bottom_height = (100 - max_audio_height * 100);
+const top_height = max_audio_height * 100;
+
 console.log(auvs)
-auvs.bottom.node.style.clipPath = "polygon(0% " + (100 - max_audio_height * 100) + "%, 100% " + (100 - max_audio_height * 100) + "%, 100% 100%, 0% 100%)";
-auvs.top.node.style.clipPath = "polygon(0% " + (100 - max_audio_height * 100) + "%, 100% " + (100 - max_audio_height * 100) + "%, 100% 100%, 0% 100%)";
+auvs.bottom.node.style.height = max_audio_height * 100 + "%";
+auvs.top.node.style.height = max_audio_height * 100 + "%";
+// auvs.bottom.node.style.clipPath = "polygon(0% " + top_height + "%, 100% " + top_height + "%, 100% 100%, 0% 100%)";
+// auvs.top.node.style.clipPath = "polygon(0% " + bottom_height + "%, 100% " + bottom_height + "%, 100% 0%, 0% 0%)";
 
 /*----------------------------------------------------------------------------------
                                     Functions
@@ -76,15 +80,20 @@ function get_auv_coords(auv) {
         y : []
     }
 
+    if (n < 10) {
+    console.log("IMPORTANT: max_audio_height: " + max_audio_height)
+    console.log("IMPORTANT: 1 - max_audio_height: " + (1-max_audio_height))
+    }
+
     for (let i = 0; i < data.length; i++) { // loop through all frequencies in our data
-        height = auv.node.clientHeight - (data[i]/255) * auv.node.clientHeight * max_audio_height;
+        height = auv.node.clientHeight - (data[i]/255) * auv.node.clientHeight;
         width = i * barWidth;
 
         if (auv.reversed) width = (data.length - i) * barWidth;
         if (auv.flipped) height = auv.node.clientHeight - height;
 
-        c.x.push(width);
-        c.y.push(height);
+        c.x.push(Math.round(width));
+        c.y.push(Math.round(height));
     }
     return c;
 }
@@ -95,14 +104,16 @@ function apply_auv_coords(auv, c) {
     for (let i = 0; i < data.length; i++) {
             clip_path += c.x[i] + "px " + c.y[i] + "px, "
         }
-    
-    if (auv.reversed) {
-        clip_path += "0% " + c.y[-1] + "px, 0% 0%, 100% 0%, 100% " + c.y[0] + "px";
+
+    if (auv.flipped) {
+        clip_path += "0% " + c.y[c.y.length -1] + "px, 0% 0%, 100% 0%, 100% " + c.y[0] + "px)";
     }
     else {
-        clip_path += "100% " + c.y[-1] + "px, 100% 0%, 0% 0%, 0% " + c.y[0] + "px";
+        clip_path += "100% " + c.y[c.y.length -1] + "px, 100% 100%, 0% 100%, 0% " + c.y[0] + "px)";
     }
-
+    if (n < 10) {
+        console.log(clip_path);
+    }
     auv.node.style.clipPath = clip_path;
 }
 
@@ -123,15 +134,21 @@ document.onkeydown = function (event) {
 }
 */
 
+let n = 0;
+
 function iterate() {
     analyzer.getByteFrequencyData(data);
 
+    if (n < 10) console.log(data);
+
+    console.log()
     for (let auv of Object.values(auvs)) {
-        const coords = get_auv_coords(auv);
-        apply_auv_coords(auv, coords);
+        const c = get_auv_coords(auv);
+        if (n < 10) console.log(n + "): \nc.x: " + c.x + "\nx.y: " + c.y);
+        apply_auv_coords(auv, c);
     }
     
-
+    n += 1
     // bottom_clip_path += "100% " + height + "px , 0% 100%, 0% " + initial_height + "px)";
     // auvs.bottom.style.clipPath = bottom_clip_path;
     // top_clip_path += "0% " + top_height + "px , 0% 0%, 100%% " + auvs.top.clientHeight * max_audio_height - initial_height + "px)";
