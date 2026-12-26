@@ -21,7 +21,7 @@ audio.onplay = () => { // upon playing the song
         source.connect(analyzer); // connect analyzer to the audio 
         analyzer.connect(audioCtx.destination); // send to your speakers
 
-        analyzer.fftSize = 1024; // scary fast fourier transform, the math that lets this happen
+        analyzer.fftSize = 128; // scary fast fourier transform, the math that lets this happen
 
         data = new Uint8Array(analyzer.frequencyBinCount); // array of frequencies!
 
@@ -36,8 +36,8 @@ audio.onplay = () => { // upon playing the song
 
 ----------------------------------------------------------------------------------*/
 const auvs = { //audio visualisers
-    "bottom" : {node: document.querySelector(".bottom_auv"), reversed: false, flipped: false},
-    "top" : {node: document.querySelector(".top_auv"), reversed: true, flipped: true},
+    "bottom" : {node: document.querySelector("#bottom_auv"), reversed: false, flipped: false},
+    "top" : {node: document.querySelector("#top_auv"), reversed: false, flipped: true},
 }
     
 let player = {
@@ -59,20 +59,19 @@ for (auv_key of Object.keys(auvs)) {
 
 const max_audio_height = 0.8; // as a proportion of the screen
 
-const bottom_height = (100 - max_audio_height * 100);
-const top_height = max_audio_height * 100;
-
-console.log(auvs)
-auvs.bottom.node.style.height = max_audio_height * 100 + "%";
-auvs.top.node.style.height = max_audio_height * 100 + "%";
-// auvs.bottom.node.style.clipPath = "polygon(0% " + top_height + "%, 100% " + top_height + "%, 100% 100%, 0% 100%)";
-// auvs.top.node.style.clipPath = "polygon(0% " + bottom_height + "%, 100% " + bottom_height + "%, 100% 0%, 0% 0%)";
+for (let auv of Object.values(auvs)) {
+    auv.node.style.height = max_audio_height * 100 + "%";
+    if (auv.flipped) {
+        auv.node.style.top = "0%";
+    } 
+}
 
 /*----------------------------------------------------------------------------------
                                     Functions
 ----------------------------------------------------------------------------------*/
 function get_auv_coords(auv) {
     const barWidth = auv.node.clientWidth / data.length;
+    if (n === console.fftSize) console.log("Bar width: "+ barWidth);
     let width = 0;
     let height = 0;
     let c = {
@@ -106,10 +105,20 @@ function apply_auv_coords(auv, c) {
         }
 
     if (auv.flipped) {
-        clip_path += "0% " + c.y[c.y.length -1] + "px, 0% 0%, 100% 0%, 100% " + c.y[0] + "px)";
+        if (auv.reversed) {
+            clip_path += "0% " + c.y[c.y.length -1] + "px, 0% 0%, 100% 0%, 100% " + c.y[0] + "px)";
+        }
+        else {
+            clip_path += "100% " + c.y[c.y.length -1] + "px, 100% 0%, 0% 0%, 0% " + c.y[0] + "px)";
+        }
     }
     else {
-        clip_path += "100% " + c.y[c.y.length -1] + "px, 100% 100%, 0% 100%, 0% " + c.y[0] + "px)";
+        if (auv.reversed) {
+            clip_path += "0% " + c.y[c.y.length -1] + "px, 0% 100%, 100% 100%, 100% " + c.y[0] + "px)";
+        }
+        else {
+            clip_path += "100% " + c.y[c.y.length -1] + "px, 100% 100%, 0% 100%, 0% " + c.y[0] + "px)";
+        }
     }
     if (n < 10) {
         console.log(clip_path);
@@ -137,6 +146,12 @@ document.onkeydown = function (event) {
 let n = 0;
 
 function iterate() {
+
+    if (Math.log2(n) % 1 == 0 && n >= 32) {
+        analyzer.fftSize = n;
+        console.log(n);
+    }
+
     analyzer.getByteFrequencyData(data);
 
     if (n < 10) console.log(data);

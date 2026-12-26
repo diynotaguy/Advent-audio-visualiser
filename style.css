@@ -5,27 +5,26 @@ body {
     overflow: hidden;
 }
 
-.bottom_auv {
+.auv {
     position: absolute;
     height: 30%;
     width: 100%;
     bottom: 0%;
-    background-color: rgb(255, 0, 208);
+    background-color: blue;
 
     /* clip-path: polygon(0% 0%, 0% 60%, 100% 60%, 100% 100%, 0% 100%); */
 
     transition: clip-path 0.05s;
 }
 
-.top_auv {
-    position: absolute;
-    height: 30%;
-    width: 100%;
+#top_auv {
     background-color: blue;
 
     /* clip-path: polygon(0% 0%, 100% 0%, 100% 40%, 0% 40%); */
 
     transition: clip-path 0.05s;
+
+    z-index: -10;
 }
 
 .controls {
